@@ -1,0 +1,161 @@
+<div class="questlog-shell">
+  <header class="questlog-masthead">
+    <div class="questlog-brand">
+      <div class="questlog-crest" aria-hidden="true">✦</div>
+      <div class="questlog-brand-copy">
+        <h1>Questlog</h1>
+        <p>Das gemeinsame Archiv eurer Gruppe</p>
+      </div>
+    </div>
+    <div class="questlog-header-actions">
+      <div class="questlog-sync {{syncClass}}">
+        <span class="questlog-sync-dot"></span>
+        <span>{{syncLabel}}</span>
+      </div>
+      <button type="button" class="questlog-export" data-action="exportData" title="Questlog als JSON exportieren">Export</button>
+    </div>
+  </header>
+
+  <div class="questlog-layout">
+    <nav class="questlog-nav" aria-label="Questlog-Bereiche">
+      <div class="questlog-nav-caption">GRUPPENARCHIV</div>
+      {{#each tabs}}
+        <button type="button" class="questlog-nav-item {{#if active}}is-active{{/if}}" data-action="switchTab" data-tab="{{id}}">
+          <span class="questlog-nav-icon">{{icon}}</span>
+          <span class="questlog-nav-label">{{label}}</span>
+          <span class="questlog-nav-count">{{count}}</span>
+        </button>
+      {{/each}}
+      <div class="questlog-nav-note">
+        <span class="questlog-nav-note-mark">✧</span>
+        <p>Gemeinsam sammeln. Gemeinsam erinnern. Alle Spieler dürfen Einträge erstellen und bearbeiten.</p>
+      </div>
+    </nav>
+
+    <section class="questlog-list-panel">
+      <div class="questlog-panel-heading">
+        <div>
+          <span class="questlog-eyebrow">ÜBERSICHT</span>
+          <h2>{{activeLabel}}</h2>
+        </div>
+        <button type="button" class="questlog-add-button" data-action="createEntry" {{#if isSaving}}disabled{{/if}}>＋ Neu</button>
+      </div>
+
+      <div class="questlog-search-row">
+        <input type="search" name="search" value="{{searchTerm}}" placeholder="Einträge durchsuchen …" aria-label="Einträge durchsuchen">
+        <button type="button" data-action="applySearch" title="Suchen">⌕</button>
+      </div>
+
+      <div class="questlog-list-meta">
+        <span>{{entries.length}} EINTRÄGE</span>
+        <span>REV. {{revision}}</span>
+      </div>
+
+      <div class="questlog-entry-list">
+        {{#each entries}}
+          <button type="button" class="questlog-entry-card {{#if selected}}is-selected{{/if}}" data-action="selectEntry" data-id="{{id}}">
+            <span class="questlog-entry-marker">{{#if selected}}◆{{else}}◇{{/if}}</span>
+            <span class="questlog-entry-copy">
+              <strong>{{title}}</strong>
+              <small>{{preview}}</small>
+              {{#if statusLabel}}<em>{{statusLabel}}</em>{{/if}}
+            </span>
+          </button>
+        {{else}}
+          <div class="questlog-list-empty">
+            <span>✧</span>
+            <strong>Noch keine Einträge</strong>
+            <p>Lege den ersten Eintrag für eure Gruppe an.</p>
+          </div>
+        {{/each}}
+      </div>
+    </section>
+
+    <main class="questlog-detail-panel">
+      {{#if hasSelection}}
+        <form class="questlog-edit-form" autocomplete="off">
+          <div class="questlog-detail-heading">
+            <div>
+              <span class="questlog-eyebrow">{{#if isExisting}}EINTRAG BEARBEITEN{{else}}NEUER EINTRAG{{/if}}</span>
+              <h2>{{#if selected.title}}{{selected.title}}{{else}}Unbenannter Eintrag{{/if}}</h2>
+            </div>
+            <div class="questlog-detail-buttons">
+              {{#if isExisting}}
+                <button type="button" class="questlog-delete-button" data-action="deleteEntry" {{#if isSaving}}disabled{{/if}}>Löschen</button>
+              {{else}}
+                <button type="button" class="questlog-delete-button" data-action="deleteEntry">Verwerfen</button>
+              {{/if}}
+              <button type="button" class="questlog-save-button" data-action="saveEntry" {{#if isSaving}}disabled{{/if}}>{{#if isSaving}}Speichere …{{else}}Speichern{{/if}}</button>
+            </div>
+          </div>
+
+          <label class="questlog-field questlog-title-field">
+            <span>TITEL</span>
+            <input type="text" name="title" maxlength="120" required value="{{selected.title}}" placeholder="Name des Eintrags">
+          </label>
+
+          {{#if isQuestTab}}
+            <div class="questlog-field-row">
+              <label class="questlog-field">
+                <span>STATUS</span>
+                <select name="status">
+                  <option value="active" {{#if selected.isActive}}selected{{/if}}>Aktiv</option>
+                  <option value="planned" {{#if selected.isPlanned}}selected{{/if}}>Geplant</option>
+                  <option value="completed" {{#if selected.isCompleted}}selected{{/if}}>Abgeschlossen</option>
+                </select>
+              </label>
+              <div class="questlog-status-hint">Der Status ist für alle Spieler sichtbar.</div>
+            </div>
+
+            <div class="questlog-goals-block">
+              <div class="questlog-goals-heading">
+                <span>ZIELE</span>
+                <small>{{selected.goalDoneCount}} / {{selected.goalTotalCount}} erledigt</small>
+              </div>
+              <div class="questlog-progress-track"><span style="width: {{selected.goalProgress}}%"></span></div>
+              {{#if selected.hasGoals}}
+                <div class="questlog-goal-checklist">
+                  {{#each selected.goals}}
+                    <button type="button" class="questlog-goal-toggle {{#if done}}is-done{{/if}}" data-action="toggleGoal" data-goal-id="{{id}}" title="Zielstatus umschalten" {{#if ../isSaving}}disabled{{/if}}>
+                      <span class="questlog-goal-check">{{#if done}}✓{{else}}○{{/if}}</span>
+                      <span>{{text}}</span>
+                    </button>
+                  {{/each}}
+                </div>
+              {{else}}
+                <p class="questlog-no-goals">Noch keine Ziele eingetragen.</p>
+              {{/if}}
+              <label class="questlog-field questlog-goals-editor">
+                <span>ZIELE BEARBEITEN <small>Ein Ziel pro Zeile</small></span>
+                <textarea name="goals" rows="3" placeholder="Die letzte Position finden&#10;Die Spuren untersuchen&#10;Den Auftrag abschließen">{{selected.goalsText}}</textarea>
+              </label>
+            </div>
+
+            <label class="questlog-field">
+              <span>BELOHNUNGEN</span>
+              <textarea name="rewards" rows="2" placeholder="Gold, Gegenstände, Kontakte …">{{selected.rewards}}</textarea>
+            </label>
+          {{/if}}
+
+          <label class="questlog-field questlog-description-field">
+            <span>{{#if isNotesTab}}NOTIZTEXT{{else}}BESCHREIBUNG{{/if}}</span>
+            <textarea name="description" rows="9" placeholder="Informationen für die gesamte Gruppe …">{{selected.description}}</textarea>
+          </label>
+
+          <div class="questlog-detail-footer">
+            <span>Alle Änderungen werden im gemeinsamen Welt-Spielstand gespeichert.</span>
+            {{#if isSaving}}<span class="questlog-saving-indicator">Synchronisiere …</span>{{/if}}
+          </div>
+        </form>
+      {{else}}
+        <div class="questlog-empty-detail">
+          <div class="questlog-empty-seal">✦</div>
+          <span class="questlog-eyebrow">EURE GESCHICHTE</span>
+          <h2>{{activeLabel}}</h2>
+          <p>Wähle links einen Eintrag aus oder erstelle einen neuen. Das Questlog ist für alle Spieler der Gruppe gemeinsam nutzbar.</p>
+          <button type="button" class="questlog-save-button" data-action="createEntry" {{#if isSaving}}disabled{{/if}}>＋ Eintrag erstellen</button>
+        </div>
+      {{/if}}
+    </main>
+  </div>
+</div>

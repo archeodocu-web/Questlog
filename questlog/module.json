@@ -1,0 +1,25 @@
+{
+  "id": "questlog",
+  "title": "Questlog",
+  "description": "Gemeinsames Questlog für Foundry Virtual Tabletop V14. Alle Spieler können Quests, Orte, Personen und Notizen erstellen und bearbeiten.",
+  "version": "0.1.0",
+  "authors": [
+    {
+      "name": "Questlog"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.370"
+  },
+  "esmodules": [
+    "scripts/questlog.js"
+  ],
+  "styles": [
+    "styles/questlog.css"
+  ],
+  "socket": true,
+  "media": [],
+  "license": "LICENSE",
+  "readme": "README.md"
+}
