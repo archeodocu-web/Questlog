@@ -232,3 +232,52 @@
 .questlog-goal-toggle.is-done .questlog-goal-check { color: #476d36; font-weight: 700; }
 .questlog-no-goals { margin: 8px 0 11px; color: #927d5b; font: 12px Arial, sans-serif; }
 .questlog-goals-editor { margin-bottom: 10px; }
+
+/* Double-click image viewer */
+.questlog-shell { position: relative; }
+.questlog-entry-thumb img, .questlog-image-preview { cursor: zoom-in; }
+.questlog-image-lightbox {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 58px 24px 24px;
+  background: rgba(3, 8, 10, .95);
+  backdrop-filter: blur(4px);
+}
+.questlog-image-lightbox img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border: 1px solid rgba(215, 174, 94, .58);
+  border-radius: 4px;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, .6);
+}
+.questlog-image-lightbox-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(215, 174, 94, .65);
+  border-radius: 5px;
+  background: rgba(12, 20, 24, .92);
+  color: #f0d394;
+  font: 30px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+.questlog-image-lightbox-close:hover {
+  background: rgba(215, 174, 94, .2);
+  color: #fff0c8;
+}
+

@@ -406,6 +406,48 @@ class QuestlogApplication extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onRender(context, options) {
     super._onRender(context, options);
+    this.#closeImagePreview(false);
+    this.imagePreviewListenerController?.abort();
+    this.imagePreviewListenerController = new AbortController();
+    this.element?.addEventListener("click", event => {
+      const image = event.target?.closest?.(".questlog-entry-thumb img, .questlog-image-preview");
+      if (!image || !this.element?.contains(image)) {
+        clearTimeout(this.imageClickTimer);
+        this.imageClickTimer = null;
+        return;
+      }
+
+      // Keep the entry-card single-click action, but defer it briefly so a
+      // second click can open the image without the card re-rendering first.
+      if (image.matches(".questlog-entry-thumb img")) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.detail >= 2) {
+          clearTimeout(this.imageClickTimer);
+          this.imageClickTimer = null;
+          this.#openImagePreview(image);
+          return;
+        }
+        clearTimeout(this.imageClickTimer);
+        this.imageClickTimer = setTimeout(() => {
+          this.imageClickTimer = null;
+          const card = image.closest(".questlog-entry-card");
+          const id = normalizeId(card?.dataset.id);
+          if (!id || !image.isConnected) return;
+          this.selectedByTab[this.activeTab] = id;
+          this.draft = null;
+          this.render();
+        }, 280);
+        return;
+      }
+
+      if (event.detail >= 2) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.#openImagePreview(image);
+      }
+    }, { capture: true, signal: this.imagePreviewListenerController.signal });
+
     this.element?.querySelector(".questlog-edit-form")?.addEventListener("submit", event => {
       event.preventDefault();
     }, { once: true });
@@ -436,8 +478,69 @@ class QuestlogApplication extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   _onClose(options) {
+    this.#closeImagePreview(false);
+    clearTimeout(this.imageClickTimer);
+    this.imageClickTimer = null;
+    this.imagePreviewListenerController?.abort();
     if (appInstance === this) appInstance = null;
     return super._onClose(options);
+  }
+
+  #openImagePreview(sourceImage) {
+    const source = safeImagePath(sourceImage?.currentSrc || sourceImage?.getAttribute("src") || "");
+    if (!source) return;
+
+    const shell = this.element?.querySelector(".questlog-shell");
+    if (!shell) return;
+    this.#closeImagePreview(false);
+
+    const overlay = document.createElement("div");
+    overlay.className = "questlog-image-lightbox";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", sourceImage.alt || "Bildvorschau");
+
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "questlog-image-lightbox-close";
+    closeButton.setAttribute("aria-label", "Bildvorschau schließen");
+    closeButton.title = "Schließen (Esc)";
+    closeButton.textContent = "×";
+
+    const enlargedImage = document.createElement("img");
+    enlargedImage.src = source;
+    enlargedImage.alt = sourceImage.alt || "Vergrößerte Bildansicht";
+    enlargedImage.draggable = false;
+
+    overlay.append(closeButton, enlargedImage);
+    shell.append(overlay);
+
+    this.imagePreviewOverlay = overlay;
+    this.imagePreviewLastFocus = sourceImage;
+    this.imagePreviewKeyHandler = event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        this.#closeImagePreview();
+      }
+    };
+    document.addEventListener("keydown", this.imagePreviewKeyHandler);
+    closeButton.addEventListener("click", () => this.#closeImagePreview());
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) this.#closeImagePreview();
+    });
+    closeButton.focus();
+  }
+
+  #closeImagePreview(restoreFocus = true) {
+    this.imagePreviewOverlay?.remove();
+    this.imagePreviewOverlay = null;
+    if (this.imagePreviewKeyHandler) {
+      document.removeEventListener("keydown", this.imagePreviewKeyHandler);
+      this.imagePreviewKeyHandler = null;
+    }
+    const lastFocus = this.imagePreviewLastFocus;
+    this.imagePreviewLastFocus = null;
+    if (restoreFocus && lastFocus?.isConnected) lastFocus.focus();
   }
 
   static #switchTab(event, target) {

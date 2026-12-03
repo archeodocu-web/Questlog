@@ -1,8 +1,8 @@
 {
   "id": "questlog",
   "title": "Questlog",
-  "description": "Gemeinsames Questlog für Foundry Virtual Tabletop V14 mit frei belegbarem Tastenkürzel, Bild-Uploads, Dateiauswahl und Journal-Bildimport.",
-  "version": "0.3.0",
+  "description": "Gemeinsames Questlog für Foundry Virtual Tabletop V14 mit Bild-Uploads, Dateiauswahl, Journal-Bildimport und vergrößerbarer Bildvorschau per Doppelklick.",
+  "version": "0.3.1",
   "authors": [
     {
       "name": "Questlog"

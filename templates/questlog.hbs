@@ -57,7 +57,7 @@
             <span class="questlog-entry-marker">{{#if selected}}◆{{else}}◇{{/if}}</span>
             <span class="questlog-entry-thumb">
               {{#if image}}
-                <img src="{{image}}" alt="" loading="lazy">
+                <img src="{{image}}" alt="" title="Doppelklick zum Vergrößern" loading="lazy">
               {{else}}
                 <span aria-hidden="true">✧</span>
               {{/if}}
@@ -105,7 +105,7 @@
             <span class="questlog-image-label">BILD</span>
             <input type="hidden" name="image" value="{{selected.image}}">
             <div class="questlog-image-stage">
-              <img class="questlog-image-preview" {{#if selected.image}}src="{{selected.image}}"{{/if}} alt="Vorschaubild des Eintrags" {{#unless selected.image}}hidden{{/unless}}>
+              <img class="questlog-image-preview" {{#if selected.image}}src="{{selected.image}}"{{/if}} alt="Vorschaubild des Eintrags" title="Doppelklick zum Vergrößern" {{#unless selected.image}}hidden{{/unless}}>
               <div class="questlog-image-placeholder" {{#if selected.image}}hidden{{/if}}>
                 <span>✧</span>
                 <small>Bild hier ablegen oder über eine der Schaltflächen auswählen</small>
