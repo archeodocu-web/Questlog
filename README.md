@@ -25,7 +25,7 @@ Wenn kein GM-Client online ist, können Änderungen nicht gespeichert werden. Be
 3. Prüfen, dass `Data/modules/questlog/module.json` direkt existiert. Es darf keinen zusätzlichen verschachtelten `questlog`-Ordner geben.
 4. Foundry VTT starten und die Welt öffnen.
 5. Unter **Einstellungen → Module verwalten** das Modul **Questlog** aktivieren.
-6. Unter **Einstellungen → Questlog öffnen** das Questlog öffnen.
+6. Unter **Einstellungen → Questlog öffnen** das Questlog öffnen mit O!!!
 
 Alternativ kann es nach Aktivierung über die Entwicklerkonsole mit `game.questlog.open()` geöffnet werden.
 
