@@ -33,6 +33,5 @@ Alternativ kann es nach Aktivierung über die Entwicklerkonsole mit `game.questl
 
 Über **Export** kann jeder Nutzer den aktuellen Questlog-Datenstand als JSON-Datei herunterladen. Bewahre diese Datei als zusätzliche Sicherung auf.
 
-## Entwicklungsstand
+<img width="3440" height="1440" alt="grafik" src="https://github.com/user-attachments/assets/cc33f70c-bfc2-47ce-bf81-1a07bfc16489" />
 
-Version 0.1.0 ist ein funktionsorientierter Erstaufbau. Manifest, JavaScript-Syntax und Paketstruktur wurden geprüft. Ein Laufzeittest in einer echten Foundry-VTT-V14-Welt war in dieser Umgebung nicht möglich. Vor dem Einsatz in einer laufenden Kampagne sollte das Modul zuerst in einer Testwelt mit mindestens einem GM- und einem Spieler-Client geprüft werden.
