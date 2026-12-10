@@ -140,11 +140,22 @@ function openQuestlog() {
   if (appInstance) {
     if (appInstance.minimized) appInstance.maximize();
     if (appInstance.rendered) appInstance.bringToFront();
+    else appInstance.render({ force: true });
     return appInstance;
   }
   const application = new QuestlogApplication();
   application.render({ force: true });
   return application;
+}
+
+function toggleQuestlog() {
+  // A minimized window is treated as closed from the user's perspective:
+  // pressing the key restores it instead of closing the hidden application.
+  if (appInstance?.rendered && !appInstance.minimized) {
+    void appInstance.close();
+    return null;
+  }
+  return openQuestlog();
 }
 
 function refreshOpenApp() {
@@ -987,7 +998,7 @@ Hooks.once("init", () => {
     editable: [{ key: "KeyO" }],
     onDown: () => {
       if (game.keyboard?.hasFocus) return false;
-      game.questlog?.open?.();
+      game.questlog?.toggle?.();
       return true;
     },
     restricted: false,
@@ -1018,6 +1029,7 @@ Hooks.once("ready", () => {
 
   game.questlog = {
     open: openQuestlog,
+    toggle: toggleQuestlog,
     getData: () => structuredClone(sharedState)
   };
 
