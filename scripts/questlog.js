@@ -118,6 +118,29 @@ function normalizeState(raw) {
   return result;
 }
 
+function validateImport(payload) {
+  if (!payload || payload.module !== MODULE_ID || !payload.data || typeof payload.data !== "object") {
+    throw new Error("Keine gültige Questlog-Sicherung. Bitte eine zuvor exportierte Questlog-JSON auswählen.");
+  }
+  const data = payload.data;
+  if (!Number.isInteger(data.schemaVersion) || data.schemaVersion < 1 || data.schemaVersion > DATA_VERSION) {
+    throw new Error("Diese Version der Questlog-Sicherung wird nicht unterstützt.");
+  }
+  for (const name of COLLECTIONS) {
+    if (!Array.isArray(data[name]) || data[name].length > MAX_RECORDS_PER_COLLECTION) throw new Error(`Ungültiger Bereich ${name} oder zu viele Einträge.`);
+    const ids = new Set();
+    for (const record of data[name]) {
+      if (!record || !normalizeId(record.id) || !safeText(record.title, 120) || ids.has(record.id)) throw new Error(`Ungültiger oder doppelter Eintrag in ${name}.`);
+      ids.add(record.id);
+      if (typeof record.title !== "string" || record.title.length > 120 || (record.description != null && (typeof record.description !== "string" || record.description.length > (name === "notes" ? 20000 : 12000))) || (record.image != null && (typeof record.image !== "string" || record.image.length > 500 || (record.image && !safeImagePath(record.image))))) throw new Error(`Ungültige oder zu lange Daten in ${name}.`);
+      if (name === "quests" && (!Array.isArray(record.goals) || record.goals.length > 40 || record.goals.some(g => !g || typeof g.text !== "string" || !g.text.trim() || g.text.length > 240) || !["planned", "active", "completed"].includes(record.status) || typeof record.rewards !== "string" || record.rewards.length > 4000)) throw new Error("Ungültige Questdaten in der Sicherung.");
+    }
+  }
+  const result = normalizeState(data);
+  if (JSON.stringify(result).length > MAX_TOTAL_JSON_LENGTH) throw new Error("Die Sicherung ist für das Questlog zu groß.");
+  return result;
+}
+
 function randomId() {
   if (globalThis.foundry?.utils?.randomID) return foundry.utils.randomID(16);
   return `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
@@ -201,12 +224,16 @@ async function persistWrite(message) {
   const operation = message.operation;
 
   if (!requestId) throw new Error("Ungültige Anfragekennung.");
-  if (!COLLECTIONS.includes(collection)) throw new Error("Ungültiger Questlog-Bereich.");
+  if (operation !== "restore" && !COLLECTIONS.includes(collection)) throw new Error("Ungültiger Questlog-Bereich.");
 
   const current = normalizeState(game.settings.get(MODULE_ID, DATA_SETTING));
   const next = structuredClone(current);
 
-  if (operation === "upsert") {
+  if (operation === "restore") {
+    if (!game.user.isGM || !message.localRestore) throw new Error("Nur die Spielleitung darf Sicherungen importieren.");
+    const restored = validateImport(message.data);
+    for (const name of COLLECTIONS) next[name] = restored[name];
+  } else if (operation === "upsert") {
     const incoming = message.record;
     if (!incoming || typeof incoming !== "object") throw new Error("Ungültiger Datensatz.");
     const id = normalizeId(incoming.id);
@@ -238,6 +265,7 @@ async function persistWrite(message) {
   await game.settings.set(MODULE_ID, DATA_SETTING, next);
   sharedState = normalizeState(game.settings.get(MODULE_ID, DATA_SETTING));
   broadcastState(requestId);
+  if (operation === "restore") notify("info", "Questlog-Sicherung wurde für die ganze Gruppe wiederhergestellt.");
 }
 
 function enqueueHostWrite(message) {
@@ -260,6 +288,7 @@ function handleSocketMessage(message) {
   }
 
   if (message.type === "write" && game.user.isGM) {
+    if (message.operation === "restore") return;
     enqueueHostWrite(message);
     return;
   }
@@ -921,20 +950,56 @@ class QuestlogApplication extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #exportData() {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      module: MODULE_ID,
-      data: sharedState
+    const existing = this.element?.querySelector(".questlog-transfer-overlay");
+    if (existing) { existing.remove(); return; }
+    const overlay = document.createElement("div");
+    overlay.className = "questlog-transfer-overlay";
+    overlay.innerHTML = `<section class="questlog-transfer" role="dialog" aria-modal="true" aria-label="Questlog sichern und wiederherstellen">
+      <h2>Sicherung &amp; Wiederherstellung</h2>
+      <p>Export speichert alle Quests, Orte, Personen und Notizen als JSON. Bilddateien selbst sind nicht enthalten, nur ihre Pfade.</p>
+      <div class="questlog-transfer-buttons"><button type="button" data-transfer="restore">Import</button><button type="button" data-transfer="download">JSON Download</button><button type="button" data-transfer="close">Close</button></div>
+      <p>Zum Import eine Questlog-JSON-Datei auswählen oder ihren Inhalt unten einfügen. Nur die Spielleitung kann die Gruppendaten wiederherstellen.</p>
+      <input type="file" accept=".json,application/json" aria-label="Questlog-Sicherung auswählen">
+      <textarea aria-label="JSON-Sicherung" placeholder="Hier erscheint die Sicherung oder du fügst JSON zum Import ein."></textarea>
+    </section>`;
+    this.element.querySelector(".questlog-shell").append(overlay);
+    const area = overlay.querySelector("textarea");
+    const makeBackup = () => JSON.stringify({ exportedAt: new Date().toISOString(), module: MODULE_ID, data: sharedState }, null, 2);
+    overlay.querySelector('[data-transfer="download"]').onclick = () => {
+      area.value = makeBackup();
+      try {
+        foundry.utils.saveDataToFile(area.value, "application/json", `questlog-${new Date().toISOString().slice(0, 10)}.json`);
+        notify("info", "Der Download wurde gestartet.");
+      } catch (error) {
+        console.error(`${MODULE_ID} | Export fehlgeschlagen`, error);
+        notify("error", "Download fehlgeschlagen.");
+      }
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `questlog-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
+    overlay.querySelector('input[type="file"]').onchange = async event => {
+      const file = event.currentTarget.files?.[0];
+      if (!file) return;
+      if (file.size > 2_000_000) { notify("error", "Die JSON-Datei ist zu groß."); return; }
+      try { area.value = await file.text(); notify("info", "Datei geladen. Prüfe sie und klicke auf „Import“."); }
+      catch { notify("error", "Die Datei konnte nicht gelesen werden."); }
+    };
+    overlay.querySelector('[data-transfer="close"]').onclick = () => overlay.remove();
+    overlay.querySelector('[data-transfer="restore"]').onclick = () => {
+      if (!game.user.isGM) { notify("error", "Nur die Spielleitung darf eine Sicherung importieren."); return; }
+      if (this.pendingRequestId) { notify("warn", "Bitte warte, bis die laufende Speicherung abgeschlossen ist."); return; }
+      try {
+        if (area.value.length > 2_000_000) throw new Error("Die JSON-Datei ist zu groß.");
+        const payload = JSON.parse(area.value.replace(/^\uFEFF/, ""));
+        const data = validateImport(payload);
+        const counts = COLLECTIONS.map(name => data[name].length).join(" / ");
+        if (!window.confirm(`Wirklich das gesamte Questlog für alle ersetzen?\n\nSicherung: ${counts} (Quests / Orte / Personen / Notizen).\nAlle bisherigen Einträge werden ersetzt. Sichere sie vorher über Export.`)) return;
+        overlay.remove();
+        this.selectedByTab = {};
+        this.#sendWrite({ operation: "restore", localRestore: true, data: payload });
+      } catch (error) {
+        console.error(`${MODULE_ID} | Import fehlgeschlagen`, error);
+        notify("error", error instanceof SyntaxError ? "Ungültiges JSON. Bitte eine Questlog-Sicherung auswählen." : (error?.message || "Import fehlgeschlagen."));
+      }
+    };
   }
 
   #sendWrite(payload) {
